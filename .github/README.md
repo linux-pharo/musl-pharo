@@ -19,9 +19,10 @@ New files, and one line in `configure`; no file of musl's own code is
 changed. Most of it is `arch/pharo`. There is no assembly: a system call and
 the thread pointer are calls that the Pharo image answers.
 
-A static program that uses `printf` runs under the kernel. `setjmp`,
-`vfork` and threads are not there yet, and a program stops when it gets to
-a floating-point operation. The state is kept in the
+Static programs run under the kernel: `printf`, signal handlers, `setjmp`
+and `longjmp` (also out of a signal handler), `vfork` with `execve`, and
+`posix_spawn`. Threads and `fork` are not there yet, and a program stops
+when it gets to a floating-point operation. The state is kept in the
 [design page for user space](https://github.com/linux-pharo/linux-pharo/blob/main/docs/design/user-space.md).
 
 ## Building
