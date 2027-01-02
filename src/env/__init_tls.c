@@ -102,6 +102,12 @@ static void static_init_tls(size_t *aux)
 				phdr->p_memsz : DEFAULT_STACK_MAX;
 	}
 
+#ifdef TLS_SEGMENT
+	/* An arch whose programs have no program headers names it. */
+	Phdr tls_segment = TLS_SEGMENT;
+	if (tls_segment.p_memsz) tls_phdr = &tls_segment;
+#endif
+
 	if (tls_phdr) {
 		main_tls.image = (void *)(base + tls_phdr->p_vaddr);
 		main_tls.len = tls_phdr->p_filesz;

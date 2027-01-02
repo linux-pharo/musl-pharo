@@ -1,12 +1,35 @@
 /* One processor, and a thread is taken off it only where it makes a
- * call or jumps backwards. Nothing can run between the load and the
- * store below, so plain C is atomic here. */
+ * call or jumps backwards. The translator makes each of the compiler's
+ * atomic operations a load and a store with neither in between, so no
+ * loop is needed for any of them. */
 #define a_cas a_cas
 static inline int a_cas(volatile int *p, int t, int s)
 {
-	int old = *p;
-	if (old == t) *p = s;
-	return old;
+	return __sync_val_compare_and_swap(p, t, s);
+}
+
+#define a_swap a_swap
+static inline int a_swap(volatile int *p, int v)
+{
+	return __atomic_exchange_n(p, v, __ATOMIC_SEQ_CST);
+}
+
+#define a_fetch_add a_fetch_add
+static inline int a_fetch_add(volatile int *p, int v)
+{
+	return __atomic_fetch_add(p, v, __ATOMIC_SEQ_CST);
+}
+
+#define a_fetch_and a_fetch_and
+static inline int a_fetch_and(volatile int *p, int v)
+{
+	return __atomic_fetch_and(p, v, __ATOMIC_SEQ_CST);
+}
+
+#define a_fetch_or a_fetch_or
+static inline int a_fetch_or(volatile int *p, int v)
+{
+	return __atomic_fetch_or(p, v, __ATOMIC_SEQ_CST);
 }
 
 #define a_barrier a_barrier

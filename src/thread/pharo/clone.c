@@ -1,32 +1,39 @@
 #define _GNU_SOURCE
-#include <errno.h>
-#include <sched.h>
 #include <stdarg.h>
+#include <stdint.h>
 #include "pthread_impl.h"
 #include "syscall.h"
 
-/* Only a child that the parent waits for (CLONE_VFORK): it continues in a
- * copy of the calls that led here and runs func on the parent's stack,
- * below what the parent uses; the stack that was passed is not needed.
- * A thread would need an instance of its own in the image. */
+/* A child with a stack of its own does not continue in the calls of its
+ * parent. It starts as a program does in _start: the machine calls a
+ * function with the address of the top of the stack, where the first
+ * word is the number of that function. What follows it is for the
+ * function. */
+struct start {
+	void (*entry)(struct start *);
+	int (*func)(void *);
+	void *arg;
+};
+
+static void start_child(struct start *start)
+{
+	for (int status = start->func(start->arg);;)
+		__syscall(SYS_exit, status);
+}
+
 int __clone(int (*func)(void *), void *stack, int flags, void *arg, ...)
 {
+	struct start *start = (void *)(((uintptr_t)stack & -16) - 16);
 	va_list ap;
 	pid_t *ptid, *ctid;
 	void *tls;
-	long pid;
 
-	if ((flags & (CLONE_VM | CLONE_VFORK)) != (CLONE_VM | CLONE_VFORK) ||
-	    (flags & CLONE_THREAD))
-		return -ENOSYS;
+	if (!stack) return -EINVAL;
 	va_start(ap, arg);
 	ptid = va_arg(ap, pid_t *);
 	tls = va_arg(ap, void *);
 	ctid = va_arg(ap, pid_t *);
 	va_end(ap);
-	pid = __syscall(SYS_clone, flags, 0, ptid, ctid, tls);
-	if (pid)
-		return pid;
-	__syscall(SYS_exit, func(arg));
-	for (;;);
+	*start = (struct start){ start_child, func, arg };
+	return __syscall(SYS_clone, flags, start, ptid, ctid, tls);
 }
