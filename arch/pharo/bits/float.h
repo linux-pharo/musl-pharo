@@ -1,5 +1,27 @@
 #define FLT_EVAL_METHOD 0
 
+/* The compiler's long double for wasm32 is 128 bits wide, computed by functions this
+ * machine does not have. A program built with -Xclang -mlong-double-64 gets one that is
+ * a double, and the C library has to be built the same way. */
+#if __LDBL_MANT_DIG__ == 53
+
+#define LDBL_TRUE_MIN 4.94065645841246544177e-324L
+#define LDBL_MIN 2.22507385850720138309e-308L
+#define LDBL_MAX 1.79769313486231570815e+308L
+#define LDBL_EPSILON 2.22044604925031308085e-16L
+
+#define LDBL_MANT_DIG 53
+#define LDBL_MIN_EXP (-1021)
+#define LDBL_MAX_EXP 1024
+
+#define LDBL_DIG 15
+#define LDBL_MIN_10_EXP (-307)
+#define LDBL_MAX_10_EXP 308
+
+#define DECIMAL_DIG 17
+
+#else
+
 #define LDBL_TRUE_MIN 6.47517511943802511092443895822764655e-4966L
 #define LDBL_MIN 3.36210314311209350626267781732175260e-4932L
 #define LDBL_MAX 1.18973149535723176508575932662800702e+4932L
@@ -14,3 +36,5 @@
 #define LDBL_MAX_10_EXP 4932
 
 #define DECIMAL_DIG 36
+
+#endif
